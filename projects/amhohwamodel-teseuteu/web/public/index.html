@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>코딩001 암호화모델 테스트</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main>
+    <h1>코딩001 암호화모델 테스트</h1>
+    <p class="warn">학습/비교용입니다. 실제 비밀번호나 비밀값을 입력하지 마세요. 폐기모델은 학습용으로만 사용하세요.</p>
+
+    <label>보기 방식
+      <select id="viewMode">
+        <option value="generation">암호화 세대별로 보기</option>
+        <option value="deprecated">폐기모델 모음만 보기</option>
+        <option value="all">전체 모델 보기</option>
+      </select>
+    </label>
+
+    <label>모델 검색
+      <input id="search" type="search" placeholder="예: aes-256-gcm, des, rc4, sha256">
+    </label>
+
+    <label>암호화모델 선택
+      <select id="model" size="12"></select>
+    </label>
+    <p id="modelInfo"></p>
+
+    <label>평문 입력
+      <textarea id="text" rows="4">hello 코딩001</textarea>
+    </label>
+
+    <label>키 입력 방식
+      <select id="keyMode">
+        <option value="password">비밀번호 (추천: PBKDF2-HMAC-SHA256)</option>
+        <option value="keyHex">직접 키 (Hex)</option>
+      </select>
+    </label>
+
+    <label>비밀번호 또는 직접 키(Hex)
+      <input id="key" type="password" value="학습용-비밀번호" autocomplete="off">
+    </label>
+
+    <div class="buttons">
+      <button id="encryptBtn" type="button">암호화 / 해시 실행</button>
+      <button id="decryptBtn" type="button">마지막 결과 복호화</button>
+    </div>
+
+    <h2>출력값</h2>
+    <pre id="output">아직 실행하지 않았습니다.</pre>
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>

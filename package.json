@@ -1,0 +1,1 @@
+{"name": "olraundeureon", "private": true, "scripts": {"start": "node --openssl-legacy-provider server.mjs"}, "type": "module", "version": "1.3.0"}
