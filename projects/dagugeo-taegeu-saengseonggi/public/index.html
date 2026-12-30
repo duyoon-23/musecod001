@@ -36,7 +36,7 @@ button{font:inherit;border:1px solid #c8d0da;background:#fff;border-radius:10px;
 <button class="primary" id="generate" type="button">태그 만들기</button>
 </div>
 <div class="langs" id="langs"></div>
-<p class="note">이 배포용 버전은 외부로 단어를 보내지 않는 로컬 사전 방식입니다. 사전에 없는 단어는 입력한 단어를 중심으로 언어별 관련 태그를 붙입니다.</p>
+<p class="note">16개 언어를 기본으로 모두 선택했습니다. 이 배포용 버전은 외부로 단어를 보내지 않는 로컬 사전 방식이라, 사전에 없는 단어는 원문을 중심으로 언어별 관련 태그를 붙입니다.</p>
 <button id="copyAll" type="button">전체 복사</button>
 <span id="message"></span>
 </section>
@@ -75,13 +75,58 @@ const CONCEPTS={
 '눈':['눈','snow','雪','雪','nieve','neige','Schnee','neve','neve','снег','ثلج','बर्फ़','หิมะ','tuyết','salju','kar'],
 '밤':['밤','night','夜','夜晚','noche','nuit','Nacht','noite','notte','ночь','ليل','रात','กลางคืน','đêm','malam','gece'],
 '아침':['아침','morning','朝','早晨','mañana','matin','Morgen','manhã','mattina','утро','صباح','सुबह','เช้า','buổi sáng','pagi','sabah'],
-'홈':['홈','home','ホーム','家','hogar','maison','Zuhause','casa','casa','дом','بيت','घर','บ้าน','nhà','rumah','ev']
+'홈':['홈','home','ホーム','家','hogar','maison','Zuhause','casa','casa','дом','بيت','घर','บ้าน','nhà','rumah','ev'],
+'맛집':['맛집','restaurant','グルメ','美食店','restaurante','restaurant','Restaurant','restaurante','ristorante','ресторан','مطعم','रेस्तरां','ร้านอาหาร','quán ăn ngon','restoran','restoran'],
+'디저트':['디저트','dessert','デザート','甜点','postre','dessert','Dessert','sobremesa','dolce','десерт','حلوى','मिठाई','ของหวาน','tráng miệng','pencuci mulut','tatlı'],
+'빵':['빵','bread','パン','面包','pan','pain','Brot','pão','pane','хлеб','خبز','रोटी','ขนมปัง','bánh mì','roti','ekmek'],
+'맥주':['맥주','beer','ビール','啤酒','cerveza','bière','Bier','cerveja','birra','пиво','بيرة','बीयर','เบียร์','bia','bir','bira'],
+'가족':['가족','family','家族','家人','familia','famille','Familie','família','famiglia','семья','عائلة','परिवार','ครอบครัว','gia đình','keluarga','aile'],
+'친구':['친구','friend','友達','朋友','amigo','ami','Freund','amigo','amico','друг','صديق','दोस्त','เพื่อน','bạn','teman','arkadaş'],
+'학교':['학교','school','学校','学校','escuela','école','Schule','escola','scuola','школа','مدرسة','स्कूल','โรงเรียน','trường học','sekolah','okul'],
+'회사':['회사','work','仕事','工作','trabajo','travail','Arbeit','trabalho','lavoro','работа','عمل','काम','งาน','công việc','kerja','iş'],
+'집':['집','home','家','家','casa','maison','Haus','casa','casa','дом','بيت','घर','บ้าน','nhà','rumah','ev'],
+'인테리어':['인테리어','interior','インテリア','室内设计','interiorismo','décoration','Einrichtung','decoração','arredamento','интерьер','ديكور','इंटीरियर','ตกแต่งภายใน','nội thất','interior','iç tasarım'],
+'패션':['패션','fashion','ファッション','时尚','moda','mode','Mode','moda','moda','мода','موضة','फैशन','แฟชั่น','thời trang','fashion','moda'],
+'옷':['옷','clothes','服','衣服','ropa','vêtements','Kleidung','roupa','vestiti','одежда','ملابس','कपड़े','เสื้อผ้า','quần áo','pakaian','kıyafet'],
+'화장품':['화장품','cosmetics','コスメ','化妆品','cosmética','cosmétiques','Kosmetik','cosméticos','cosmetici','косметика','مستحضرات تجميل','सौंदर्य प्रसाधन','เครื่องสำอาง','mỹ phẩm','kosmetik','kozmetik'],
+'건강':['건강','health','健康','健康','salud','santé','Gesundheit','saúde','salute','здоровье','صحة','स्वास्थ्य','สุขภาพ','sức khỏe','kesehatan','sağlık'],
+'다이어트':['다이어트','diet','ダイエット','减肥','dieta','régime','Diät','dieta','dieta','диета','حمية','डाइट','ลดน้ำหนัก','ăn kiêng','diet','diyet'],
+'요리':['요리','cooking','料理','烹饪','cocina','cuisine','Kochen','culinária','cucina','кулинария','طبخ','खाना बनाना','ทำอาหาร','nấu ăn','memasak','yemek pişirme'],
+'레시피':['레시피','recipe','レシピ','食谱','receta','recette','Rezept','receita','ricetta','рецепт','وصفة','रेसिपी','สูตรอาหาร','công thức','resep','tarif'],
+'캠핑':['캠핑','camping','キャンプ','露营','camping','camping','Camping','acampamento','campeggio','кемпинг','تخييم','कैंपिंग','แคมป์ปิ้ง','cắm trại','berkemah','kamp'],
+'등산':['등산','hiking','登山','登山','senderismo','randonnée','Wandern','trilha','escursionismo','поход','تنزه','पदयात्रा','เดินป่า','leo núi','mendaki','yürüyüş'],
+'자전거':['자전거','bicycle','自転車','自行车','bicicleta','vélo','Fahrrad','bicicleta','bicicletta','велосипед','دراجة','साइकिल','จักรยาน','xe đạp','sepeda','bisiklet'],
+'자동차':['자동차','car','車','汽车','coche','voiture','Auto','carro','auto','машина','سيارة','कार','รถยนต์','ô tô','mobil','araba'],
+'호텔':['호텔','hotel','ホテル','酒店','hotel','hôtel','Hotel','hotel','hotel','отель','فندق','होटल','โรงแรม','khách sạn','hotel','otel'],
+'축제':['축제','festival','祭り','节日','festival','festival','Festival','festival','festival','фестиваль','مهرجان','त्योहार','เทศกาล','lễ hội','festival','festival'],
+'공연':['공연','concert','コンサート','演出','concierto','concert','Konzert','show','concerto','концерт','حفل','संगीत कार्यक्रम','คอนเสิร์ต','buổi biểu diễn','konser','konser'],
+'게임':['게임','game','ゲーム','游戏','juego','jeu','Spiel','jogo','gioco','игра','لعبة','खेल','เกม','trò chơi','permainan','oyun'],
+'컴퓨터':['컴퓨터','computer','パソコン','电脑','ordenador','ordinateur','Computer','computador','computer','компьютер','كمبيوتر','कंप्यूटर','คอมพิวเตอร์','máy tính','komputer','bilgisayar'],
+'인공지능':['인공지능','AI','人工知能','人工智能','inteligencia artificial','intelligence artificielle','künstliche Intelligenz','inteligência artificial','intelligenza artificiale','искусственный интеллект','ذكاء اصطناعي','कृत्रिम बुद्धिमत्ता','ปัญญาประดิษฐ์','trí tuệ nhân tạo','kecerdasan buatan','yapay zeka'],
+'개발':['개발','development','開発','开发','desarrollo','développement','Entwicklung','desenvolvimento','sviluppo','разработка','تطوير','विकास','การพัฒนา','phát triển','pengembangan','geliştirme'],
+'디자인':['디자인','design','デザイン','设计','diseño','design','Design','design','design','дизайн','تصميم','डिज़ाइन','ดีไซน์','thiết kế','desain','tasarım'],
+'돈':['돈','money','お金','钱','dinero','argent','Geld','dinheiro','soldi','деньги','مال','पैसा','เงิน','tiền','uang','para'],
+'투자':['투자','investment','投資','投资','inversión','investissement','Investition','investimento','investimento','инвестиции','استثمار','निवेश','การลงทุน','đầu tư','investasi','yatırım'],
+'날씨':['날씨','weather','天気','天气','clima','météo','Wetter','clima','meteo','погода','طقس','मौसम','อากาศ','thời tiết','cuaca','hava durumu'],
+'풍경':['풍경','scenery','風景','风景','paisaje','paysage','Landschaft','paisagem','paesaggio','пейзаж','منظر طبيعي','दृश्य','ทิวทัศน์','phong cảnh','pemandangan','manzara'],
+'노을':['노을','sunset','夕焼け','晚霞','atardecer','coucher de soleil','Sonnenuntergang','pôr do sol','tramonto','закат','غروب','सूर्यास्त','พระอาทิตย์ตก','hoàng hôn','matahari terbenam','gün batımı'],
+'별':['별','star','星','星星','estrella','étoile','Stern','estrela','stella','звезда','نجمة','तारा','ดาว','ngôi sao','bintang','yıldız'],
+'달':['달','moon','月','月亮','luna','lune','Mond','lua','luna','луна','قمر','चाँद','พระจันทร์','mặt trăng','bulan','ay'],
+'숲':['숲','forest','森','森林','bosque','forêt','Wald','floresta','foresta','лес','غابة','जंगल','ป่า','rừng','hutan','orman'],
+'강':['강','river','川','河流','río','rivière','Fluss','rio','fiume','река','نهر','नदी','แม่น้ำ','sông','sungai','nehir'],
+'섬':['섬','island','島','岛','isla','île','Insel','ilha','isola','остров','جزيرة','द्वीप','เกาะ','đảo','pulau','ada'],
+'도시':['도시','city','都市','城市','ciudad','ville','Stadt','cidade','città','город','مدينة','शहर','เมือง','thành phố','kota','şehir'],
+'시장':['시장','market','市場','市场','mercado','marché','Markt','mercado','mercato','рынок','سوق','बाज़ार','ตลาด','chợ','pasar','pazar'],
+'쇼핑':['쇼핑','shopping','買い物','购物','compras','shopping','Einkaufen','compras','shopping','шопинг','تسوق','खरीदारी','ช้อปปิ้ง','mua sắm','belanja','alışveriş'],
+'선물':['선물','gift','プレゼント','礼物','regalo','cadeau','Geschenk','presente','regalo','подарок','هدية','उपहार','ของขวัญ','quà tặng','hadiah','hediye'],
+'생일':['생일','birthday','誕生日','生日','cumpleaños','anniversaire','Geburtstag','aniversário','compleanno','день рождения','عيد ميلاد','जन्मदिन','วันเกิด','sinh nhật','ulang tahun','doğum günü']
+
 };
 const GENERIC={
 ko:['일상','기록','추천','감성','오늘','좋아요'],en:['daily','moments','inspiration','today','vibes','favorite'],ja:['日常','記録','おすすめ','今日','気分','好き'],zh:['日常','记录','推荐','今天','心情','喜欢'],es:['diario','momentos','inspiración','hoy','favorito','vida'],fr:['quotidien','moments','inspiration','aujourdhui','favori','vie'],de:['Alltag','Momente','Inspiration','heute','Favorit','Leben'],pt:['rotina','momentos','inspiração','hoje','favorito','vida'],it:['quotidiano','momenti','ispirazione','oggi','preferito','vita'],ru:['повседневность','моменты','вдохновение','сегодня','любимое','жизнь'],ar:['يوميات','لحظات','إلهام','اليوم','مفضل','حياة'],hi:['रोज़मर्रा','पल','प्रेरणा','आज','पसंदीदा','जीवन'],th:['ชีวิตประจำวัน','ช่วงเวลา','แรงบันดาลใจ','วันนี้','โปรด','ชีวิต'],vi:['đời thường','khoảnh khắc','cảm hứng','hôm nay','yêu thích','cuộc sống'],id:['keseharian','momen','inspirasi','hari ini','favorit','hidup'],tr:['günlük','anlar','ilham','bugün','favori','hayat']
 };
 const langsEl=document.getElementById('langs');
-LANGS.forEach(([code,name],i)=>{const label=document.createElement('label');label.innerHTML=`<input type="checkbox" value="${code}" ${i<8?'checked':''}> ${name}`;langsEl.appendChild(label);});
+LANGS.forEach(([code,name],i)=>{const label=document.createElement('label');label.innerHTML=`<input type="checkbox" value="${code}" ${'checked'}> ${name}`;langsEl.appendChild(label);});
 function cleanTag(text){return '#'+String(text).trim().replace(/\s+/g,'').replace(/[^\p{L}\p{N}_]/gu,'');}
 function conceptsFor(word){const found=Object.keys(CONCEPTS).filter(k=>word.includes(k));return found.length?found:null;}
 function generate(){
@@ -89,6 +134,7 @@ function generate(){
  const count=Number(document.getElementById('count').value);
  const selected=[...langsEl.querySelectorAll('input:checked')].map(x=>x.value);
  const concepts=conceptsFor(word);
+ document.getElementById('message').textContent=concepts?'':'사전에 없는 단어라 원문 중심으로 만들었어요.';
  const result=document.getElementById('result');result.innerHTML='';
  const all=[];
  selected.forEach(code=>{
