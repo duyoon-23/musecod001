@@ -36,6 +36,12 @@ button{font:inherit;border:1px solid #c8d0da;background:#fff;border-radius:10px;
 <button class="primary" id="generate" type="button">태그 만들기</button>
 </div>
 <div class="langs" id="langs"></div>
+<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+<button id="selectAllLangs" type="button">언어 전체 선택</button>
+<button id="clearLangs" type="button">언어 선택 해제</button>
+<button id="resetLangs" type="button">기본값으로</button>
+</div>
+<p class="note">선택한 언어와 언어당 개수는 이 브라우저에 저장되어 다음에 열 때도 유지됩니다.</p>
 <label style="display:flex;align-items:center;gap:8px;margin-top:14px;font-weight:600"><input type="checkbox" id="external"> 외부 무료사전(MyMemory) 참조 켜기</label>
 <p class="note">켜면 입력한 단어가 번역을 위해 MyMemory로 전송됩니다. 끄면 로컬 사전만 사용합니다.</p>
 <p class="note">16개 언어를 기본으로 모두 선택했습니다. 기본은 로컬 사전 방식이며, 외부 무료사전 참조를 켜면 사전에 없는 단어도 번역해 태그를 만듭니다.</p>
@@ -128,7 +134,17 @@ const GENERIC={
 ko:['일상','기록','추천','감성','오늘','좋아요'],en:['daily','moments','inspiration','today','vibes','favorite'],ja:['日常','記録','おすすめ','今日','気分','好き'],zh:['日常','记录','推荐','今天','心情','喜欢'],es:['diario','momentos','inspiración','hoy','favorito','vida'],fr:['quotidien','moments','inspiration','aujourdhui','favori','vie'],de:['Alltag','Momente','Inspiration','heute','Favorit','Leben'],pt:['rotina','momentos','inspiração','hoje','favorito','vida'],it:['quotidiano','momenti','ispirazione','oggi','preferito','vita'],ru:['повседневность','моменты','вдохновение','сегодня','любимое','жизнь'],ar:['يوميات','لحظات','إلهام','اليوم','مفضل','حياة'],hi:['रोज़मर्रा','पल','प्रेरणा','आज','पसंदीदा','जीवन'],th:['ชีวิตประจำวัน','ช่วงเวลา','แรงบันดาลใจ','วันนี้','โปรด','ชีวิต'],vi:['đời thường','khoảnh khắc','cảm hứng','hôm nay','yêu thích','cuộc sống'],id:['keseharian','momen','inspirasi','hari ini','favorit','hidup'],tr:['günlük','anlar','ilham','bugün','favori','hayat']
 };
 const langsEl=document.getElementById('langs');
-LANGS.forEach(([code,name],i)=>{const label=document.createElement('label');label.innerHTML=`<input type="checkbox" value="${code}" ${'checked'}> ${name}`;langsEl.appendChild(label);});
+const savedLangs=JSON.parse(localStorage.getItem('tag-languages')||'null');
+LANGS.forEach(([code,name])=>{const label=document.createElement('label');const checked=!Array.isArray(savedLangs)||savedLangs.includes(code);label.innerHTML=`<input type="checkbox" value="${code}" ${checked?'checked':''}> ${name}`;langsEl.appendChild(label);});
+function saveLangSelection(){const selected=[...langsEl.querySelectorAll('input:checked')].map(x=>x.value);localStorage.setItem('tag-languages',JSON.stringify(selected));}
+langsEl.addEventListener('change',saveLangSelection);
+document.getElementById('selectAllLangs').onclick=()=>{langsEl.querySelectorAll('input').forEach(x=>x.checked=true);saveLangSelection();generate();};
+document.getElementById('clearLangs').onclick=()=>{langsEl.querySelectorAll('input').forEach(x=>x.checked=false);saveLangSelection();generate();};
+document.getElementById('resetLangs').onclick=()=>{localStorage.removeItem('tag-languages');localStorage.removeItem('tag-count');langsEl.querySelectorAll('input').forEach(x=>x.checked=true);document.getElementById('count').value='6';generate();};
+const countEl=document.getElementById('count');
+const savedCount=localStorage.getItem('tag-count');
+if(savedCount&&[...countEl.options].some(o=>o.value===savedCount)) countEl.value=savedCount;
+countEl.onchange=()=>localStorage.setItem('tag-count',countEl.value);
 const externalEl=document.getElementById('external');
 externalEl.checked=localStorage.getItem('tag-external')==='1';
 externalEl.onchange=()=>localStorage.setItem('tag-external',externalEl.checked?'1':'0');
