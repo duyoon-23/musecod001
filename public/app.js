@@ -2,12 +2,20 @@ const state = { projects: [] };
 const $ = (id) => document.getElementById(id);
 const statusLabel = { ready: '사용 가능', active: '진행 중', paused: '보류' };
 
-async function api(path, options = {}) {
+async function api(path, options = {}, retry = true) {
+  const adminPassword = sessionStorage.getItem('olraundeureon-admin-password') || '';
   const response = await fetch(path, {
-    headers: { 'content-type': 'application/json' },
     ...options,
+    headers: { 'content-type': 'application/json', ...(adminPassword ? { 'x-admin-password': adminPassword } : {}), ...(options.headers || {}) },
   });
   const data = await response.json();
+  if (response.status === 401 && retry) {
+    const entered = prompt('관리자 비밀번호를 입력하세요.');
+    if (entered) {
+      sessionStorage.setItem('olraundeureon-admin-password', entered);
+      return api(path, options, false);
+    }
+  }
   if (!response.ok) throw new Error(data.error || '요청에 실패했습니다.');
   return data;
 }

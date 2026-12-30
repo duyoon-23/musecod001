@@ -11,6 +11,9 @@ const publicDir = path.join(root, 'public');
 const dataFile = path.join(root, 'data', 'projects.json');
 const backupFile = `${dataFile}.bak`;
 const port = Number(process.env.PORT || 8788);
+const host = process.env.HOST || '127.0.0.1';
+const deployMode = host !== '127.0.0.1' && host !== 'localhost';
+const adminPassword = process.env.ADMIN_PASSWORD || '';
 if (!Number.isInteger(port) || port < 1 || port > 65535) {
   console.error(`PORT 값이 올바르지 않습니다: ${process.env.PORT}`);
   process.exit(1);
@@ -208,21 +211,37 @@ async function handleEncryption(req, res, url) {
 // 로컬 전용 서버라도, 사용자가 방문한 다른 웹사이트가 브라우저를 통해
 // 이 서버로 요청을 보낼 수 있습니다(CSRF·DNS 리바인딩). Host가 로컬 주소가
 // 아니거나, 상태를 바꾸는 요청의 Origin이 이 서버 자신이 아니면 거부합니다.
-function isLocalRequest(req) {
-  const host = String(req.headers.host || '').toLowerCase();
-  if (!/^(127\.0\.0\.1|localhost)(:\d+)?$/.test(host)) return false;
+function isAllowedRequest(req) {
+  const requestHost = String(req.headers.host || '').toLowerCase();
+  if (!deployMode && !/^(127\.0\.0\.1|localhost)(:\d+)?$/.test(requestHost)) return false;
   if (req.method === 'GET' || req.method === 'HEAD') return true;
   const fetchSite = req.headers['sec-fetch-site'];
   if (fetchSite && fetchSite !== 'same-origin' && fetchSite !== 'none') return false;
   const origin = req.headers.origin;
-  if (origin && origin !== `http://${host}`) return false;
+  if (origin && origin !== `http://${requestHost}` && origin !== `https://${requestHost}`) return false;
   return true;
+}
+
+function isAdminRequest(req) {
+  if (!deployMode) return true;
+  if (!adminPassword) return false;
+  const supplied = String(req.headers['x-admin-password'] || '');
+  const expected = Buffer.from(adminPassword);
+  const actual = Buffer.from(supplied);
+  return actual.length === expected.length && crypto.timingSafeEqual(actual, expected);
+}
+
+function requireAdmin(req, res) {
+  if (isAdminRequest(req)) return true;
+  sendJson(res, 401, { error: adminPassword ? '관리자 비밀번호가 필요합니다.' : '배포 환경에서는 ADMIN_PASSWORD를 설정해야 등록·수정·삭제할 수 있습니다.' });
+  return false;
 }
 
 const server = http.createServer(async (req, res) => {
   try {
-    if (!isLocalRequest(req)) return sendJson(res, 403, { error: '로컬 화면에서 온 요청만 허용합니다.' });
+    if (!isAllowedRequest(req)) return sendJson(res, 403, { error: '이 화면에서 온 요청만 허용합니다.' });
     const url = new URL(req.url, 'http://127.0.0.1');
+    if (url.pathname === '/healthz' && req.method === 'GET') return sendJson(res, 200, { ok: true });
 
     if (url.pathname === ENC_PREFIX || url.pathname.startsWith(ENC_PREFIX + '/')) return await handleEncryption(req, res, url);
     if (url.pathname === '/projects' || url.pathname.startsWith('/projects/')) return handleLocalProject(req, res, url);
@@ -233,6 +252,7 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (url.pathname === '/api/projects' && req.method === 'POST') {
+      if (!requireAdmin(req, res)) return;
       const input = await readJson(req);
       const projects = loadProjects();
       const project = {
@@ -251,6 +271,7 @@ const server = http.createServer(async (req, res) => {
 
     const match = url.pathname.match(/^\/api\/projects\/(\d+)(?:\/(favorite|used|move))?$/);
     if (match) {
+      if (!requireAdmin(req, res)) return;
       const id = Number(match[1]);
       const action = match[2];
       const projects = loadProjects().sort((a, b) => a.sortOrder - b.sortOrder);
@@ -312,7 +333,7 @@ server.on('error', (error) => {
   process.exit(1);
 });
 
-server.listen(port, '127.0.0.1', () => {
-  console.log(`올라운드런: http://127.0.0.1:${port}`);
+server.listen(port, host, () => {
+  console.log(`올라운드런: http://${host}:${port}`);
   console.log('종료하려면 Ctrl+C를 누르세요.');
 });
