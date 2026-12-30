@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>다국어 태그 생성기</title>
+<style>
+body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;margin:0;background:#f6f7f9;color:#17202a}
+main{max-width:1000px;margin:0 auto;padding:28px 18px 48px}
+h1{margin:0 0 8px}.sub{color:#5b6774}
+.panel{background:#fff;border:1px solid #dde3ea;border-radius:16px;padding:18px;margin-top:18px}
+label{font-weight:700;display:grid;gap:6px}
+input,select{font:inherit;padding:11px 12px;border:1px solid #c8d0da;border-radius:10px}
+.row{display:grid;grid-template-columns:1fr 160px auto;gap:10px;align-items:end}
+button{font:inherit;border:1px solid #c8d0da;background:#fff;border-radius:10px;padding:11px 15px;cursor:pointer}
+.primary{background:#1769e0;border-color:#1769e0;color:#fff;font-weight:800}
+.langs{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.langs label{display:flex;align-items:center;gap:5px;font-weight:500;border:1px solid #dde3ea;border-radius:999px;padding:6px 10px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px;margin-top:18px}
+.card{background:#fff;border:1px solid #dde3ea;border-radius:16px;padding:16px}
+.card h2{font-size:18px;margin:0 0 10px}
+.tag{display:inline-block;margin:4px;padding:6px 9px;border-radius:999px;background:#e8f1ff;color:#1457b8;cursor:pointer}
+.note{color:#71808f;font-size:14px;line-height:1.55}
+@media(max-width:700px){.row{grid-template-columns:1fr}}
+@media(prefers-color-scheme:dark){body{background:#11161d;color:#edf2f7}.panel,.card{background:#1b232e;border-color:#344253}input,select,button{background:#1b232e;color:#edf2f7;border-color:#344253}.sub,.note{color:#aeb9c6}}
+</style>
+</head>
+<body>
+<main>
+<h1>다국어 태그 생성기</h1>
+<p class="sub">단어나 짧은 문구를 넣으면 여러 언어로 해시태그를 만들어줍니다.</p>
+<section class="panel">
+<div class="row">
+<label>단어 또는 문구<input id="word" value="바다여행" maxlength="80"></label>
+<label>언어당 개수<select id="count"><option>4</option><option selected>6</option><option>8</option><option>10</option></select></label>
+<button class="primary" id="generate" type="button">태그 만들기</button>
+</div>
+<div class="langs" id="langs"></div>
+<p class="note">이 배포용 버전은 외부로 단어를 보내지 않는 로컬 사전 방식입니다. 사전에 없는 단어는 입력한 단어를 중심으로 언어별 관련 태그를 붙입니다.</p>
+<button id="copyAll" type="button">전체 복사</button>
+<span id="message"></span>
+</section>
+<section class="grid" id="result"></section>
+</main>
+<script>
+const LANGS=[
+['ko','한국어'],['en','English'],['ja','日本語'],['zh','中文'],['es','Español'],['fr','Français'],['de','Deutsch'],['pt','Português'],['it','Italiano'],['ru','Русский'],['ar','العربية'],['hi','हिन्दी'],['th','ไทย'],['vi','Tiếng Việt'],['id','Bahasa Indonesia'],['tr','Türkçe']
+];
+const CONCEPTS={
+'바다':['바다','sea','海','大海','mar','mer','Meer','mar','mare','море','بحر','समुद्र','ทะเล','biển','laut','deniz'],
+'여행':['여행','travel','旅行','旅行','viaje','voyage','Reise','viagem','viaggio','путешествие','سفر','यात्रा','ท่องเที่ยว','du lịch','wisata','seyahat'],
+'카페':['카페','cafe','カフェ','咖啡馆','café','café','Café','café','caffè','кафе','مقهى','कैफे','คาเฟ่','cà phê','kafe','kafe'],
+'커피':['커피','coffee','コーヒー','咖啡','café','café','Kaffee','café','caffè','кофе','قهوة','कॉफ़ी','กาแฟ','cà phê','kopi','kahve'],
+'음식':['음식','food','食べ物','美食','comida','nourriture','Essen','comida','cibo','еда','طعام','खाना','อาหาร','ẩm thực','makanan','yemek'],
+'산':['산','mountain','山','山','montaña','montagne','Berg','montanha','montagna','гора','جبل','पहाड़','ภูเขา','núi','gunung','dağ'],
+'하늘':['하늘','sky','空','天空','cielo','ciel','Himmel','céu','cielo','небо','سماء','आकाश','ท้องฟ้า','bầu trời','langit','gökyüzü'],
+'꽃':['꽃','flower','花','花','flor','fleur','Blume','flor','fiore','цветок','زهرة','फूल','ดอกไม้','hoa','bunga','çiçek'],
+'고양이':['고양이','cat','猫','猫','gato','chat','Katze','gato','gatto','кошка','قطة','बिल्ली','แมว','mèo','kucing','kedi'],
+'강아지':['강아지','dog','犬','狗','perro','chien','Hund','cachorro','cane','собака','كلب','कुत्ता','สุนัข','chó','anjing','köpek'],
+'음악':['음악','music','音楽','音乐','música','musique','Musik','música','musica','музыка','موسيقى','संगीत','เพลง','âm nhạc','musik','müzik'],
+'영화':['영화','movie','映画','电影','cine','cinéma','Film','filme','film','кино','فيلم','फिल्म','ภาพยนตร์','phim','film','film'],
+'책':['책','book','本','书','libro','livre','Buch','livro','libro','книга','كتاب','किताब','หนังสือ','sách','buku','kitap'],
+'운동':['운동','workout','運動','运动','ejercicio','sport','Sport','exercício','sport','спорт','رياضة','व्यायाम','ออกกำลังกาย','thể thao','olahraga','spor'],
+'공부':['공부','study','勉強','学习','estudio','étude','Lernen','estudo','studio','учёба','دراسة','पढ़ाई','เรียน','học tập','belajar','çalışma'],
+'코딩':['코딩','coding','コーディング','编程','programación','codage','Programmieren','programação','programmazione','программирование','برمجة','कोडिंग','เขียนโค้ด','lập trình','pemrograman','kodlama'],
+'사진':['사진','photo','写真','照片','foto','photo','Foto','foto','foto','фото','صورة','फ़ोटो','ภาพถ่าย','ảnh','foto','fotoğraf'],
+'일상':['일상','daily','日常','日常','vida diaria','quotidien','Alltag','rotina','quotidiano','повседневность','يوميات','रोज़मर्रा','ชีวิตประจำวัน','đời thường','keseharian','günlük'],
+'행복':['행복','happiness','幸せ','幸福','felicidad','bonheur','Glück','felicidade','felicità','счастье','سعادة','खुशी','ความสุข','hạnh phúc','kebahagiaan','mutluluk'],
+'사랑':['사랑','love','愛','爱','amor','amour','Liebe','amor','amore','любовь','حب','प्रेम','ความรัก','tình yêu','cinta','aşk'],
+'겨울':['겨울','winter','冬','冬天','invierno','hiver','Winter','inverno','inverno','зима','شتاء','सर्दी','ฤดูหนาว','mùa đông','musim dingin','kış'],
+'여름':['여름','summer','夏','夏天','verano','été','Sommer','verão','estate','лето','صيف','गर्मी','ฤดูร้อน','mùa hè','musim panas','yaz'],
+'봄':['봄','spring','春','春天','primavera','printemps','Frühling','primavera','primavera','весна','ربيع','बसंत','ฤดูใบไม้ผลิ','mùa xuân','musim semi','bahar'],
+'가을':['가을','autumn','秋','秋天','otoño','automne','Herbst','outono','autunno','осень','خريف','पतझड़','ฤดูใบไม้ร่วง','mùa thu','musim gugur','sonbahar'],
+'비':['비','rain','雨','雨','lluvia','pluie','Regen','chuva','pioggia','дождь','مطر','बारिश','ฝน','mưa','hujan','yağmur'],
+'눈':['눈','snow','雪','雪','nieve','neige','Schnee','neve','neve','снег','ثلج','बर्फ़','หิมะ','tuyết','salju','kar'],
+'밤':['밤','night','夜','夜晚','noche','nuit','Nacht','noite','notte','ночь','ليل','रात','กลางคืน','đêm','malam','gece'],
+'아침':['아침','morning','朝','早晨','mañana','matin','Morgen','manhã','mattina','утро','صباح','सुबह','เช้า','buổi sáng','pagi','sabah'],
+'홈':['홈','home','ホーム','家','hogar','maison','Zuhause','casa','casa','дом','بيت','घर','บ้าน','nhà','rumah','ev']
+};
+const GENERIC={
+ko:['일상','기록','추천','감성','오늘','좋아요'],en:['daily','moments','inspiration','today','vibes','favorite'],ja:['日常','記録','おすすめ','今日','気分','好き'],zh:['日常','记录','推荐','今天','心情','喜欢'],es:['diario','momentos','inspiración','hoy','favorito','vida'],fr:['quotidien','moments','inspiration','aujourdhui','favori','vie'],de:['Alltag','Momente','Inspiration','heute','Favorit','Leben'],pt:['rotina','momentos','inspiração','hoje','favorito','vida'],it:['quotidiano','momenti','ispirazione','oggi','preferito','vita'],ru:['повседневность','моменты','вдохновение','сегодня','любимое','жизнь'],ar:['يوميات','لحظات','إلهام','اليوم','مفضل','حياة'],hi:['रोज़मर्रा','पल','प्रेरणा','आज','पसंदीदा','जीवन'],th:['ชีวิตประจำวัน','ช่วงเวลา','แรงบันดาลใจ','วันนี้','โปรด','ชีวิต'],vi:['đời thường','khoảnh khắc','cảm hứng','hôm nay','yêu thích','cuộc sống'],id:['keseharian','momen','inspirasi','hari ini','favorit','hidup'],tr:['günlük','anlar','ilham','bugün','favori','hayat']
+};
+const langsEl=document.getElementById('langs');
+LANGS.forEach(([code,name],i)=>{const label=document.createElement('label');label.innerHTML=`<input type="checkbox" value="${code}" ${i<8?'checked':''}> ${name}`;langsEl.appendChild(label);});
+function cleanTag(text){return '#'+String(text).trim().replace(/\s+/g,'').replace(/[^\p{L}\p{N}_]/gu,'');}
+function conceptsFor(word){const found=Object.keys(CONCEPTS).filter(k=>word.includes(k));return found.length?found:null;}
+function generate(){
+ const word=document.getElementById('word').value.trim()||'일상';
+ const count=Number(document.getElementById('count').value);
+ const selected=[...langsEl.querySelectorAll('input:checked')].map(x=>x.value);
+ const concepts=conceptsFor(word);
+ const result=document.getElementById('result');result.innerHTML='';
+ const all=[];
+ selected.forEach(code=>{
+  const idx=LANGS.findIndex(l=>l[0]===code);
+  let bases=[];
+  if(concepts){bases.push(concepts.map(k=>CONCEPTS[k][idx]).join(' '));concepts.forEach(k=>bases.push(CONCEPTS[k][idx]));}
+  else bases.push(word);
+  bases.push(...GENERIC[code]);
+  if(concepts) bases.push(...concepts.map(k=>CONCEPTS[k][idx]+' '+GENERIC[code][0]));
+  const tags=[...new Set(bases.map(cleanTag).filter(t=>t.length>1))].slice(0,count);
+  all.push(...tags);
+  const card=document.createElement('article');card.className='card';
+  card.innerHTML=`<h2>${LANGS[idx][1]}</h2>`+tags.map(t=>`<span class="tag" title="복사">${t}</span>`).join('');
+  card.querySelectorAll('.tag').forEach(el=>el.onclick=async()=>{await navigator.clipboard.writeText(el.textContent);document.getElementById('message').textContent='복사됨';});
+  result.appendChild(card);
+ });
+ document.getElementById('copyAll').onclick=async()=>{await navigator.clipboard.writeText(all.join(' '));document.getElementById('message').textContent='전체 복사됨';};
+ const history=JSON.parse(localStorage.getItem('tag-history')||'[]');history.unshift({word,at:new Date().toISOString()});localStorage.setItem('tag-history',JSON.stringify(history.slice(0,20)));
+}
+document.getElementById('generate').onclick=generate;
+document.getElementById('word').addEventListener('keydown',e=>{if(e.key==='Enter')generate();});
+generate();
+</script>
+</body>
+</html>

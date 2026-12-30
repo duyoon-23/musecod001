@@ -12,5 +12,19 @@
     "status": "ready",
     "url": "/projects/amhohwamodel-teseuteu/",
     "useCount": 0
+  },
+  {
+    "category": "태그 도구",
+    "description": "단어나 짧은 문구를 입력하면 여러 언어로 해시태그를 만들어줍니다. 16개 언어 중 선택, 언어당 4~10개, 복사 버튼 지원.",
+    "favorite": false,
+    "id": 2,
+    "lastUsedAt": null,
+    "name": "다국어 태그 생성기",
+    "registeredAt": "2026-12-30T02:17:33.947Z",
+    "slug": "dagugeo-taegeu-saengseonggi",
+    "sortOrder": 1,
+    "status": "ready",
+    "url": "/projects/dagugeo-taegeu-saengseonggi/",
+    "useCount": 0
   }
 ]
