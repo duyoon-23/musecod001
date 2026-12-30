@@ -36,7 +36,9 @@ button{font:inherit;border:1px solid #c8d0da;background:#fff;border-radius:10px;
 <button class="primary" id="generate" type="button">태그 만들기</button>
 </div>
 <div class="langs" id="langs"></div>
-<p class="note">16개 언어를 기본으로 모두 선택했습니다. 이 배포용 버전은 외부로 단어를 보내지 않는 로컬 사전 방식이라, 사전에 없는 단어는 원문을 중심으로 언어별 관련 태그를 붙입니다.</p>
+<label style="display:flex;align-items:center;gap:8px;margin-top:14px;font-weight:600"><input type="checkbox" id="external"> 외부 무료사전(MyMemory) 참조 켜기</label>
+<p class="note">켜면 입력한 단어가 번역을 위해 MyMemory로 전송됩니다. 끄면 로컬 사전만 사용합니다.</p>
+<p class="note">16개 언어를 기본으로 모두 선택했습니다. 기본은 로컬 사전 방식이며, 외부 무료사전 참조를 켜면 사전에 없는 단어도 번역해 태그를 만듭니다.</p>
 <button id="copyAll" type="button">전체 복사</button>
 <span id="message"></span>
 </section>
@@ -127,31 +129,57 @@ ko:['일상','기록','추천','감성','오늘','좋아요'],en:['daily','momen
 };
 const langsEl=document.getElementById('langs');
 LANGS.forEach(([code,name],i)=>{const label=document.createElement('label');label.innerHTML=`<input type="checkbox" value="${code}" ${'checked'}> ${name}`;langsEl.appendChild(label);});
+const externalEl=document.getElementById('external');
+externalEl.checked=localStorage.getItem('tag-external')==='1';
+externalEl.onchange=()=>localStorage.setItem('tag-external',externalEl.checked?'1':'0');
 function cleanTag(text){return '#'+String(text).trim().replace(/\s+/g,'').replace(/[^\p{L}\p{N}_]/gu,'');}
 function conceptsFor(word){const found=Object.keys(CONCEPTS).filter(k=>word.includes(k));return found.length?found:null;}
-function generate(){
+async function translateExternal(word,code){
+ if(code==='ko') return word;
+ const target=code==='zh'?'zh-CN':code;
+ const cacheKey='tag-translation:'+word+':'+target;
+ const cached=localStorage.getItem(cacheKey);
+ if(cached) return cached;
+ const url='https://api.mymemory.translated.net/get?q='+encodeURIComponent(word)+'&langpair='+encodeURIComponent('ko|'+target);
+ const controller=new AbortController();
+ const timer=setTimeout(()=>controller.abort(),8000);
+ try{
+  const response=await fetch(url,{signal:controller.signal});
+  const data=await response.json();
+  const text=data&&data.responseData&&data.responseData.translatedText;
+  if(!response.ok||data.quotaFinished||!text||/QUERY LENGTH LIMIT|INVALID|NO QUERY|MYMEMORY WARNING/i.test(text)) return null;
+  localStorage.setItem(cacheKey,text);
+  return text;
+ }catch{return null;}finally{clearTimeout(timer);}
+}
+async function generate(){
  const word=document.getElementById('word').value.trim()||'일상';
  const count=Number(document.getElementById('count').value);
  const selected=[...langsEl.querySelectorAll('input:checked')].map(x=>x.value);
  const concepts=conceptsFor(word);
- document.getElementById('message').textContent=concepts?'':'사전에 없는 단어라 원문 중심으로 만들었어요.';
+ document.getElementById('message').textContent=externalEl.checked?'외부 무료사전을 참조하는 중…':(concepts?'':'사전에 없는 단어라 원문 중심으로 만들었어요. 외부 무료사전을 켜면 번역할 수 있어요.');
  const result=document.getElementById('result');result.innerHTML='';
  const all=[];
- selected.forEach(code=>{
+ for(const code of selected){
   const idx=LANGS.findIndex(l=>l[0]===code);
   let bases=[];
   if(concepts){bases.push(concepts.map(k=>CONCEPTS[k][idx]).join(' '));concepts.forEach(k=>bases.push(CONCEPTS[k][idx]));}
   else bases.push(word);
   bases.push(...GENERIC[code]);
   if(concepts) bases.push(...concepts.map(k=>CONCEPTS[k][idx]+' '+GENERIC[code][0]));
+  if(externalEl.checked){
+   const translated=await translateExternal(word,code);
+   if(translated) bases.unshift(translated);
+  }
   const tags=[...new Set(bases.map(cleanTag).filter(t=>t.length>1))].slice(0,count);
   all.push(...tags);
   const card=document.createElement('article');card.className='card';
   card.innerHTML=`<h2>${LANGS[idx][1]}</h2>`+tags.map(t=>`<span class="tag" title="복사">${t}</span>`).join('');
   card.querySelectorAll('.tag').forEach(el=>el.onclick=async()=>{await navigator.clipboard.writeText(el.textContent);document.getElementById('message').textContent='복사됨';});
   result.appendChild(card);
- });
+ }
  document.getElementById('copyAll').onclick=async()=>{await navigator.clipboard.writeText(all.join(' '));document.getElementById('message').textContent='전체 복사됨';};
+ if(externalEl.checked) document.getElementById('message').textContent='완료';
  const history=JSON.parse(localStorage.getItem('tag-history')||'[]');history.unshift({word,at:new Date().toISOString()});localStorage.setItem('tag-history',JSON.stringify(history.slice(0,20)));
 }
 document.getElementById('generate').onclick=generate;
